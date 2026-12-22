@@ -3,9 +3,9 @@
 alpha_2.1 with one change: the default of the chat-template option `reasoning_history` is `toolloop`
 (interleaved) instead of `none` (drop-all). Tokenizer files are identical to alpha_2.1.
 
-The tokenizer files and `chat_template.jinja` are the ones shipped with
+The tokenizer files are the ones shipped with
 [llm-jp-4.1-8b-thinking-interleaved-sft](https://huggingface.co/llm-jp/llm-jp-4.1-8b-thinking-interleaved-sft)
-(revision `9197df6cc0`).
+(revision `9197df6cc0`), and `chat_template.jinja` renders identically to the one of that model.
 
 | Version | Default | Use for |
 |---|---|---|

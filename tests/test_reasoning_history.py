@@ -137,6 +137,14 @@ def main():
                     if new_tl(c[:k], gen, **extra) != new(c[:k], gen, reasoning_history=mode or "toolloop"):
                         bad.append((k, gen))
             check(f"alpha_2.1.1 == alpha_2.1, field {field}, {mode or 'default vs toolloop'}, every prefix", bad, [])
+    # 8. built-in tools render like the original template
+    for tools in ([], ["browser"], ["python"], ["browser", "python"], ["python", "browser"], ["other"]):
+        ref = old(inference_prefix, True, builtin_tools=tools)
+        check(f"builtin_tools {tools}: alpha_2.1 == original", new(inference_prefix, True, builtin_tools=tools) == ref, True)
+        check(f"builtin_tools {tools}: alpha_2.1.1 == original",
+              new_tl(inference_prefix, True, builtin_tools=tools, reasoning_history="none") == ref, True)
+        check(f"builtin_tools {tools}: sections", [t for t in ("browser", "python") if f"## {t}\n" in ref],
+              [t for t in ("browser", "python") if t in tools])
     print(f"\n{'ALL PASSED' if not failures else f'{len(failures)} FAILED'}")
     sys.exit(1 if failures else 0)
 
