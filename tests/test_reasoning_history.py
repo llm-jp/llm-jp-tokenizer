@@ -1,4 +1,5 @@
-"""Tests for the `reasoning_history` option of hf/ver4.0/alpha_2.1/chat_template.jinja.
+"""Tests for the `reasoning_history` option of hf/ver4.0/alpha_2.1/chat_template.jinja,
+and for alpha_2.1.1 (the same template with `toolloop` as the default).
 
     python tests/test_reasoning_history.py [--baseline <original template>]
 
@@ -15,6 +16,7 @@ from transformers import PreTrainedTokenizerFast
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(ROOT, "hf/ver4.0/alpha_2.1/chat_template.jinja")
+TEMPLATE_TOOLLOOP = os.path.join(ROOT, "hf/ver4.0/alpha_2.1.1/chat_template.jinja")
 BASELINE = os.path.join(ROOT, "hf/ver4.0/alpha_2.0/chat_template.jinja")
 TOKENIZER_JSON = os.path.join(ROOT, "hf/ver4.0/alpha_2.1/tokenizer.json")
 KW = dict(model_identity="You are LLM-jp-4.", reasoning_effort="medium", knowledge_cutoff="2025-12",
@@ -120,6 +122,21 @@ def main():
         check("invalid value rejected", False, True)
     except Exception as error:  # noqa: BLE001 - jinja raises TemplateError subclasses
         check("invalid value rejected", "reasoning_history must be one of" in str(error), True)
+    # 7. alpha_2.1.1: the default is toolloop, explicit modes render like alpha_2.1
+    new_tl = make(open(TEMPLATE_TOOLLOOP, encoding="utf-8").read())
+    check("alpha_2.1.1 default visibility", shown(new_tl(inference_prefix, True)), ["T4"])
+    for field in ("thinking", "reasoning_content", "reasoning"):
+        c = conversation(field)
+        for mode in (None, "none", "toolloop", "keepall"):
+            bad = []
+            for k in range(2, len(c) + 1):
+                for gen in (True, False):
+                    if c[k - 1]["role"] != "assistant" and not gen:
+                        continue
+                    extra = {} if mode is None else {"reasoning_history": mode}
+                    if new_tl(c[:k], gen, **extra) != new(c[:k], gen, reasoning_history=mode or "toolloop"):
+                        bad.append((k, gen))
+            check(f"alpha_2.1.1 == alpha_2.1, field {field}, {mode or 'default vs toolloop'}, every prefix", bad, [])
     print(f"\n{'ALL PASSED' if not failures else f'{len(failures)} FAILED'}")
     sys.exit(1 if failures else 0)
 
